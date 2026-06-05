@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MTG Keyword Randomizer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Crimson+Pro:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --gold: #c9a84c;
+      --gold-light: #e8cb7a;
+      --gold-dim: #7a6030;
+      --parchment: #f5f0e8;
+      --ink: #1a1610;
+      --ink-mid: #3d3525;
+      --ink-light: #6b5f4a;
+      --border: #b8964a;
+      --card-bg: #faf7f0;
+      --shadow: rgba(20,15,5,0.35);
+    }
+
+    body {
+      min-height: 100vh;
+      background-color: #13100a;
+      background-image:
+        radial-gradient(ellipse at 50% 0%, #2a1f0a 0%, transparent 60%),
+        radial-gradient(ellipse at 20% 100%, #1a1205 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 100%, #1c1408 0%, transparent 50%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Crimson Pro', Georgia, serif;
+      padding: 2rem 1rem;
+    }
+
+    .page {
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2rem;
+    }
+
+    header { text-align: center; }
+
+    .title {
+      font-family: 'Cinzel', serif;
+      font-size: clamp(1.6rem, 5vw, 2.4rem);
+      font-weight: 600;
+      color: var(--gold-light);
+      letter-spacing: 0.06em;
+      line-height: 1.2;
+      text-shadow: 0 0 40px rgba(201,168,76,0.3);
+    }
+
+    .subtitle {
+      margin-top: 0.5rem;
+      font-size: 1rem;
+      font-weight: 300;
+      font-style: italic;
+      color: var(--gold-dim);
+      letter-spacing: 0.03em;
+    }
+
+    .divider {
+      width: 200px;
+      height: 1px;
+      background: linear-gradient(to right, transparent, var(--gold-dim), transparent);
+      margin: 0.75rem auto 0;
+    }
+
+    .card {
+      width: 100%;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2.5rem 2rem;
+      text-align: center;
+      min-height: 200px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      box-shadow:
+        0 0 0 1px rgba(201,168,76,0.15),
+        0 8px 32px var(--shadow),
+        inset 0 1px 0 rgba(255,255,255,0.6);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        repeating-linear-gradient(0deg, transparent, transparent 28px, rgba(180,160,100,0.04) 28px, rgba(180,160,100,0.04) 29px),
+        repeating-linear-gradient(90deg, transparent, transparent 28px, rgba(180,160,100,0.04) 28px, rgba(180,160,100,0.04) 29px);
+      pointer-events: none;
+    }
+
+    .card.flip { animation: cardFlip 0.4s ease-out; }
+
+    @keyframes cardFlip {
+      0%   { transform: rotateY(0deg); }
+      50%  { transform: rotateY(90deg); }
+      100% { transform: rotateY(0deg); }
+    }
+
+    .prompt-icon { font-size: 3rem; line-height: 1; }
+    .prompt-text { font-size: 1.1rem; font-style: italic; font-weight: 300; color: var(--ink-light); }
+
+    .kw-type {
+      font-family: 'Cinzel', serif;
+      font-size: 0.65rem;
+      letter-spacing: 0.18em;
+      color: var(--gold-dim);
+      text-transform: uppercase;
+    }
+
+    .kw-name {
+      font-family: 'Cinzel', serif;
+      font-size: clamp(1.8rem, 6vw, 2.8rem);
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.15;
+    }
+
+    .kw-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.9rem;
+      font-weight: 300;
+      color: var(--gold-dim);
+      text-decoration: none;
+      border-bottom: 1px solid transparent;
+      transition: color 0.2s, border-color 0.2s;
+      padding-bottom: 1px;
+    }
+
+    .kw-link:hover { color: var(--gold); border-bottom-color: var(--gold); }
+    .kw-link svg { width: 12px; height: 12px; flex-shrink: 0; }
+
+    .btn-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .roll-btn {
+      font-family: 'Cinzel', serif;
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      color: var(--ink);
+      background: linear-gradient(160deg, #e8cb7a 0%, #c9a84c 50%, #b8964a 100%);
+      border: none;
+      border-radius: 4px;
+      padding: 0.85rem 2.5rem;
+      cursor: pointer;
+      box-shadow:
+        0 1px 0 rgba(255,255,255,0.4) inset,
+        0 4px 16px rgba(201,168,76,0.25),
+        0 2px 4px rgba(0,0,0,0.4);
+      transition: transform 0.15s, box-shadow 0.15s, filter 0.15s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .roll-btn::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to bottom, rgba(255,255,255,0.15) 0%, transparent 60%);
+      pointer-events: none;
+    }
+
+    .roll-btn:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+      box-shadow:
+        0 1px 0 rgba(255,255,255,0.4) inset,
+        0 6px 20px rgba(201,168,76,0.35),
+        0 3px 6px rgba(0,0,0,0.4);
+    }
+
+    .roll-btn:active {
+      transform: translateY(1px);
+      filter: brightness(0.96);
+    }
+
+    .roll-btn.spinning { animation: btnPulse 0.35s ease-out; }
+
+    @keyframes btnPulse {
+      0%   { transform: scale(1); }
+      40%  { transform: scale(0.95); }
+      100% { transform: scale(1); }
+    }
+
+    .counter {
+      font-size: 0.8rem;
+      font-weight: 300;
+      font-style: italic;
+      color: var(--gold-dim);
+      min-height: 1.2em;
+    }
+
+    footer { font-size: 0.75rem; font-style: italic; color: #3d3525; text-align: center; }
+    footer a { color: #5a4d30; text-decoration: none; }
+    footer a:hover { color: var(--gold-dim); }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <h1 class="title">MTG Keyword Randomizer</h1>
+      <p class="subtitle">Draw a random keyword ability from the Comprehensive Rules</p>
+      <div class="divider"></div>
+    </header>
+
+    <div class="card" id="card">
+      <div class="prompt-icon">🎲</div>
+      <p class="prompt-text">Press the button to draw a keyword</p>
+    </div>
+
+    <div class="btn-wrap">
+      <button class="roll-btn" id="rollBtn" onclick="roll()">Draw a Keyword</button>
+      <p class="counter" id="counter"></p>
+    </div>
+
+    <footer>
+      Keyword data from <a href="https://mtg.fandom.com/wiki/Keyword_ability" target="_blank">MTG Wiki</a> &mdash; Magic: The Gathering is &copy; Wizards of the Coast
+    </footer>
+  </main>
+
+  <script>
+    const keywords = [
+      ["Deathtouch","Evergreen","https://mtg.fandom.com/wiki/Deathtouch"],
+      ["Defender","Evergreen","https://mtg.fandom.com/wiki/Defender"],
+      ["Double Strike","Evergreen","https://mtg.fandom.com/wiki/Double_strike"],
+      ["Enchant","Evergreen","https://mtg.fandom.com/wiki/Enchant"],
+      ["Equip","Evergreen","https://mtg.fandom.com/wiki/Equip"],
+      ["First Strike","Evergreen","https://mtg.fandom.com/wiki/First_strike"],
+      ["Flash","Evergreen","https://mtg.fandom.com/wiki/Flash"],
+      ["Flying","Evergreen","https://mtg.fandom.com/wiki/Flying"],
+      ["Haste","Evergreen","https://mtg.fandom.com/wiki/Haste"],
+      ["Hexproof","Evergreen","https://mtg.fandom.com/wiki/Hexproof"],
+      ["Indestructible","Evergreen","https://mtg.fandom.com/wiki/Indestructible"],
+      ["Intimidate","Evergreen","https://mtg.fandom.com/wiki/Intimidate"],
+      ["Landwalk","Evergreen","https://mtg.fandom.com/wiki/Landwalk"],
+      ["Lifelink","Evergreen","https://mtg.fandom.com/wiki/Lifelink"],
+      ["Menace","Evergreen","https://mtg.fandom.com/wiki/Menace"],
+      ["Protection","Evergreen","https://mtg.fandom.com/wiki/Protection"],
+      ["Reach","Evergreen","https://mtg.fandom.com/wiki/Reach"],
+      ["Shroud","Evergreen","https://mtg.fandom.com/wiki/Shroud"],
+      ["Trample","Evergreen","https://mtg.fandom.com/wiki/Trample"],
+      ["Vigilance","Evergreen","https://mtg.fandom.com/wiki/Vigilance"],
+      ["Ward","Evergreen","https://mtg.fandom.com/wiki/Ward"],
+      ["Absorb","Keyword action","https://mtg.fandom.com/wiki/Absorb"],
+      ["Adapt","Keyword action","https://mtg.fandom.com/wiki/Adapt"],
+      ["Amass","Keyword action","https://mtg.fandom.com/wiki/Amass"],
+      ["Attach","Keyword action","https://mtg.fandom.com/wiki/Attach"],
+      ["Bolster","Keyword action","https://mtg.fandom.com/wiki/Bolster"],
+      ["Clash","Keyword action","https://mtg.fandom.com/wiki/Clash"],
+      ["Connive","Keyword action","https://mtg.fandom.com/wiki/Connive"],
+      ["Convert","Keyword action","https://mtg.fandom.com/wiki/Convert"],
+      ["Counter","Keyword action","https://mtg.fandom.com/wiki/Counter_(action)"],
+      ["Create","Keyword action","https://mtg.fandom.com/wiki/Create"],
+      ["Destroy","Keyword action","https://mtg.fandom.com/wiki/Destroy"],
+      ["Detain","Keyword action","https://mtg.fandom.com/wiki/Detain"],
+      ["Discover","Keyword action","https://mtg.fandom.com/wiki/Discover"],
+      ["Discard","Keyword action","https://mtg.fandom.com/wiki/Discard"],
+      ["Double","Keyword action","https://mtg.fandom.com/wiki/Double"],
+      ["Exert","Keyword action","https://mtg.fandom.com/wiki/Exert"],
+      ["Exile","Keyword action","https://mtg.fandom.com/wiki/Exile_(action)"],
+      ["Explore","Keyword action","https://mtg.fandom.com/wiki/Explore"],
+      ["Fight","Keyword action","https://mtg.fandom.com/wiki/Fight"],
+      ["Forage","Keyword action","https://mtg.fandom.com/wiki/Forage"],
+      ["Goad","Keyword action","https://mtg.fandom.com/wiki/Goad"],
+      ["Investigate","Keyword action","https://mtg.fandom.com/wiki/Investigate"],
+      ["Meld","Keyword action","https://mtg.fandom.com/wiki/Meld"],
+      ["Mill","Keyword action","https://mtg.fandom.com/wiki/Mill"],
+      ["Monstrosity","Keyword action","https://mtg.fandom.com/wiki/Monstrosity"],
+      ["Planeswalk","Keyword action","https://mtg.fandom.com/wiki/Planeswalk"],
+      ["Play","Keyword action","https://mtg.fandom.com/wiki/Play"],
+      ["Populate","Keyword action","https://mtg.fandom.com/wiki/Populate"],
+      ["Proliferate","Keyword action","https://mtg.fandom.com/wiki/Proliferate"],
+      ["Regenerate","Keyword action","https://mtg.fandom.com/wiki/Regenerate"],
+      ["Revolt","Keyword action","https://mtg.fandom.com/wiki/Revolt"],
+      ["Roll","Keyword action","https://mtg.fandom.com/wiki/Roll"],
+      ["Sacrifice","Keyword action","https://mtg.fandom.com/wiki/Sacrifice"],
+      ["Scry","Keyword action","https://mtg.fandom.com/wiki/Scry"],
+      ["Search","Keyword action","https://mtg.fandom.com/wiki/Search"],
+      ["Shuffle","Keyword action","https://mtg.fandom.com/wiki/Shuffle"],
+      ["Surveil","Keyword action","https://mtg.fandom.com/wiki/Surveil"],
+      ["Tap / Untap","Keyword action","https://mtg.fandom.com/wiki/Tap"],
+      ["Venture","Keyword action","https://mtg.fandom.com/wiki/Venture_into_the_dungeon"],
+      ["Vote","Keyword action","https://mtg.fandom.com/wiki/Vote"],
+      ["Afflict","Keyword ability","https://mtg.fandom.com/wiki/Afflict"],
+      ["Aftermath","Keyword ability","https://mtg.fandom.com/wiki/Aftermath"],
+      ["Affinity","Keyword ability","https://mtg.fandom.com/wiki/Affinity"],
+      ["Amplify","Keyword ability","https://mtg.fandom.com/wiki/Amplify"],
+      ["Annihilator","Keyword ability","https://mtg.fandom.com/wiki/Annihilator"],
+      ["Ascend","Keyword ability","https://mtg.fandom.com/wiki/Ascend"],
+      ["Aura Swap","Keyword ability","https://mtg.fandom.com/wiki/Aura_swap"],
+      ["Awaken","Keyword ability","https://mtg.fandom.com/wiki/Awaken"],
+      ["Backup","Keyword ability","https://mtg.fandom.com/wiki/Backup"],
+      ["Banding","Keyword ability","https://mtg.fandom.com/wiki/Banding"],
+      ["Battle Cry","Keyword ability","https://mtg.fandom.com/wiki/Battle_cry"],
+      ["Bestow","Keyword ability","https://mtg.fandom.com/wiki/Bestow"],
+      ["Blitz","Keyword ability","https://mtg.fandom.com/wiki/Blitz"],
+      ["Bloodthirst","Keyword ability","https://mtg.fandom.com/wiki/Bloodthirst"],
+      ["Bushido","Keyword ability","https://mtg.fandom.com/wiki/Bushido"],
+      ["Buyback","Keyword ability","https://mtg.fandom.com/wiki/Buyback"],
+      ["Cascade","Keyword ability","https://mtg.fandom.com/wiki/Cascade"],
+      ["Champion","Keyword ability","https://mtg.fandom.com/wiki/Champion"],
+      ["Changeling","Keyword ability","https://mtg.fandom.com/wiki/Changeling"],
+      ["Channel","Keyword ability","https://mtg.fandom.com/wiki/Channel_(keyword)"],
+      ["Cipher","Keyword ability","https://mtg.fandom.com/wiki/Cipher"],
+      ["Cleave","Keyword ability","https://mtg.fandom.com/wiki/Cleave"],
+      ["Companion","Keyword ability","https://mtg.fandom.com/wiki/Companion"],
+      ["Conspire","Keyword ability","https://mtg.fandom.com/wiki/Conspire"],
+      ["Convoke","Keyword ability","https://mtg.fandom.com/wiki/Convoke"],
+      ["Crew","Keyword ability","https://mtg.fandom.com/wiki/Crew"],
+      ["Cumulative Upkeep","Keyword ability","https://mtg.fandom.com/wiki/Cumulative_upkeep"],
+      ["Cycling","Keyword ability","https://mtg.fandom.com/wiki/Cycling"],
+      ["Dash","Keyword ability","https://mtg.fandom.com/wiki/Dash"],
+      ["Daybound / Nightbound","Keyword ability","https://mtg.fandom.com/wiki/Daybound_and_Nightbound"],
+      ["Delirium","Keyword ability","https://mtg.fandom.com/wiki/Delirium"],
+      ["Delve","Keyword ability","https://mtg.fandom.com/wiki/Delve"],
+      ["Demonstrate","Keyword ability","https://mtg.fandom.com/wiki/Demonstrate"],
+      ["Devoid","Keyword ability","https://mtg.fandom.com/wiki/Devoid"],
+      ["Devour","Keyword ability","https://mtg.fandom.com/wiki/Devour"],
+      ["Disturb","Keyword ability","https://mtg.fandom.com/wiki/Disturb"],
+      ["Domain","Keyword ability","https://mtg.fandom.com/wiki/Domain"],
+      ["Dredge","Keyword ability","https://mtg.fandom.com/wiki/Dredge"],
+      ["Echo","Keyword ability","https://mtg.fandom.com/wiki/Echo"],
+      ["Embalm","Keyword ability","https://mtg.fandom.com/wiki/Embalm"],
+      ["Emerge","Keyword ability","https://mtg.fandom.com/wiki/Emerge"],
+      ["Entwine","Keyword ability","https://mtg.fandom.com/wiki/Entwine"],
+      ["Epic","Keyword ability","https://mtg.fandom.com/wiki/Epic"],
+      ["Escalate","Keyword ability","https://mtg.fandom.com/wiki/Escalate"],
+      ["Escape","Keyword ability","https://mtg.fandom.com/wiki/Escape"],
+      ["Eternalize","Keyword ability","https://mtg.fandom.com/wiki/Eternalize"],
+      ["Evoke","Keyword ability","https://mtg.fandom.com/wiki/Evoke"],
+      ["Evolve","Keyword ability","https://mtg.fandom.com/wiki/Evolve"],
+      ["Exploit","Keyword ability","https://mtg.fandom.com/wiki/Exploit"],
+      ["Extort","Keyword ability","https://mtg.fandom.com/wiki/Extort"],
+      ["Fabricate","Keyword ability","https://mtg.fandom.com/wiki/Fabricate"],
+      ["Fading","Keyword ability","https://mtg.fandom.com/wiki/Fading"],
+      ["Fateful Hour","Keyword ability","https://mtg.fandom.com/wiki/Fateful_hour"],
+      ["Ferocious","Keyword ability","https://mtg.fandom.com/wiki/Ferocious"],
+      ["Flanking","Keyword ability","https://mtg.fandom.com/wiki/Flanking"],
+      ["Flashback","Keyword ability","https://mtg.fandom.com/wiki/Flashback"],
+      ["Forecast","Keyword ability","https://mtg.fandom.com/wiki/Forecast"],
+      ["Fortify","Keyword ability","https://mtg.fandom.com/wiki/Fortify"],
+      ["Frenzy","Keyword ability","https://mtg.fandom.com/wiki/Frenzy"],
+      ["Fuse","Keyword ability","https://mtg.fandom.com/wiki/Fuse"],
+      ["Graft","Keyword ability","https://mtg.fandom.com/wiki/Graft"],
+      ["Gravestorm","Keyword ability","https://mtg.fandom.com/wiki/Gravestorm"],
+      ["Haunt","Keyword ability","https://mtg.fandom.com/wiki/Haunt"],
+      ["Hideaway","Keyword ability","https://mtg.fandom.com/wiki/Hideaway"],
+      ["Horsemanship","Keyword ability","https://mtg.fandom.com/wiki/Horsemanship"],
+      ["Improvise","Keyword ability","https://mtg.fandom.com/wiki/Improvise"],
+      ["Infect","Keyword ability","https://mtg.fandom.com/wiki/Infect"],
+      ["Ingest","Keyword ability","https://mtg.fandom.com/wiki/Ingest"],
+      ["Jump-Start","Keyword ability","https://mtg.fandom.com/wiki/Jump-start"],
+      ["Kicker","Keyword ability","https://mtg.fandom.com/wiki/Kicker"],
+      ["Kinship","Keyword ability","https://mtg.fandom.com/wiki/Kinship"],
+      ["Landfall","Keyword ability","https://mtg.fandom.com/wiki/Landfall"],
+      ["Level Up","Keyword ability","https://mtg.fandom.com/wiki/Level_up"],
+      ["Living Weapon","Keyword ability","https://mtg.fandom.com/wiki/Living_weapon"],
+      ["Madness","Keyword ability","https://mtg.fandom.com/wiki/Madness"],
+      ["Megamorph","Keyword ability","https://mtg.fandom.com/wiki/Megamorph"],
+      ["Mentor","Keyword ability","https://mtg.fandom.com/wiki/Mentor"],
+      ["Miracle","Keyword ability","https://mtg.fandom.com/wiki/Miracle"],
+      ["Modular","Keyword ability","https://mtg.fandom.com/wiki/Modular"],
+      ["Morph","Keyword ability","https://mtg.fandom.com/wiki/Morph"],
+      ["Mutate","Keyword ability","https://mtg.fandom.com/wiki/Mutate"],
+      ["Ninjutsu","Keyword ability","https://mtg.fandom.com/wiki/Ninjutsu"],
+      ["Offering","Keyword ability","https://mtg.fandom.com/wiki/Offering"],
+      ["Outlast","Keyword ability","https://mtg.fandom.com/wiki/Outlast"],
+      ["Overload","Keyword ability","https://mtg.fandom.com/wiki/Overload"],
+      ["Partner","Keyword ability","https://mtg.fandom.com/wiki/Partner"],
+      ["Persist","Keyword ability","https://mtg.fandom.com/wiki/Persist"],
+      ["Phasing","Keyword ability","https://mtg.fandom.com/wiki/Phasing"],
+      ["Poisonous","Keyword ability","https://mtg.fandom.com/wiki/Poisonous"],
+      ["Provoke","Keyword ability","https://mtg.fandom.com/wiki/Provoke"],
+      ["Prowl","Keyword ability","https://mtg.fandom.com/wiki/Prowl"],
+      ["Rampage","Keyword ability","https://mtg.fandom.com/wiki/Rampage"],
+      ["Rebound","Keyword ability","https://mtg.fandom.com/wiki/Rebound"],
+      ["Recover","Keyword ability","https://mtg.fandom.com/wiki/Recover"],
+      ["Reinforce","Keyword ability","https://mtg.fandom.com/wiki/Reinforce"],
+      ["Renown","Keyword ability","https://mtg.fandom.com/wiki/Renown"],
+      ["Replicate","Keyword ability","https://mtg.fandom.com/wiki/Replicate"],
+      ["Retrace","Keyword ability","https://mtg.fandom.com/wiki/Retrace"],
+      ["Ripple","Keyword ability","https://mtg.fandom.com/wiki/Ripple"],
+      ["Shadow","Keyword ability","https://mtg.fandom.com/wiki/Shadow"],
+      ["Soulbond","Keyword ability","https://mtg.fandom.com/wiki/Soulbond"],
+      ["Soulshift","Keyword ability","https://mtg.fandom.com/wiki/Soulshift"],
+      ["Spectacle","Keyword ability","https://mtg.fandom.com/wiki/Spectacle"],
+      ["Splice","Keyword ability","https://mtg.fandom.com/wiki/Splice"],
+      ["Split Second","Keyword ability","https://mtg.fandom.com/wiki/Split_second"],
+      ["Storm","Keyword ability","https://mtg.fandom.com/wiki/Storm"],
+      ["Strive","Keyword ability","https://mtg.fandom.com/wiki/Strive"],
+      ["Sunburst","Keyword ability","https://mtg.fandom.com/wiki/Sunburst"],
+      ["Suspend","Keyword ability","https://mtg.fandom.com/wiki/Suspend"],
+      ["Totem Armor","Keyword ability","https://mtg.fandom.com/wiki/Totem_armor"],
+      ["Transfigure","Keyword ability","https://mtg.fandom.com/wiki/Transfigure"],
+      ["Transmute","Keyword ability","https://mtg.fandom.com/wiki/Transmute"],
+      ["Tribute","Keyword ability","https://mtg.fandom.com/wiki/Tribute"],
+      ["Typecycling","Keyword ability","https://mtg.fandom.com/wiki/Typecycling"],
+      ["Undying","Keyword ability","https://mtg.fandom.com/wiki/Undying"],
+      ["Unearth","Keyword ability","https://mtg.fandom.com/wiki/Unearth"],
+      ["Unleash","Keyword ability","https://mtg.fandom.com/wiki/Unleash"],
+      ["Vanishing","Keyword ability","https://mtg.fandom.com/wiki/Vanishing"],
+      ["Wither","Keyword ability","https://mtg.fandom.com/wiki/Wither"],
+    ];
+
+    let count = 0, lastIdx = -1;
+
+    function roll() {
+      const btn = document.getElementById('rollBtn');
+      const card = document.getElementById('card');
+
+      btn.classList.add('spinning');
+      setTimeout(() => btn.classList.remove('spinning'), 350);
+
+      let idx;
+      do { idx = Math.floor(Math.random() * keywords.length); } while (idx === lastIdx && keywords.length > 1);
+      lastIdx = idx;
+      count++;
+
+      const [name, type, url] = keywords[idx];
+
+      card.classList.remove('flip');
+      void card.offsetWidth;
+      card.classList.add('flip');
+
+      card.innerHTML = `
+        <span class="kw-type">${type}</span>
+        <span class="kw-name">${name}</span>
+        <a class="kw-link" href="${url}" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          Read on MTG Wiki
+        </a>`;
+
+      document.getElementById('counter').textContent =
+        count === 1 ? '1 keyword drawn' : `${count} keywords drawn`;
+    }
+
+    document.addEventListener('keydown', e => {
+      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); roll(); }
+    });
+  </script>
+</body>
+</html>
